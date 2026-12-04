@@ -1,0 +1,40 @@
+name: Sécurité
+
+# Standards my-docs 06 (secrets) et 12 (vulnérabilités critiques bloquantes).
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    name: Recherche de secrets dans l'historique
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # L'action officielle exige une licence pour les organisations : le binaire
+      # libre, dans son image, fait le même travail sur tout l'historique.
+      # Les faux positifs se déclarent dans .gitleaksignore, sans recopier la valeur.
+      - name: gitleaks
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo" \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*' \
+            ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --exit-code 1
+
+  dependances:
+    name: Audit des dépendances
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      # Lit le fichier de verrouillage seul : pas besoin d'installer.
+      # Bloquant sur vulnérabilité critique uniquement (standard 12).
+      - run: npm audit --audit-level=critical
