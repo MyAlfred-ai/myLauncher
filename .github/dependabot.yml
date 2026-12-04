@@ -1,0 +1,7 @@
+version: 2
+updates:
+  # Montées de version des actions GitHub (une PR par action, chaque semaine).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
