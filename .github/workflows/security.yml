@@ -38,3 +38,17 @@ jobs:
       # Lit le fichier de verrouillage seul : pas besoin d'installer.
       # Bloquant sur vulnérabilité critique uniquement (standard 12).
       - run: npm audit --audit-level=critical
+      # Dépendances Rust de l'appli (src-tauri). Les paquets non maintenus ne
+      # sortent qu'en avertissement. Exceptions, à revoir à chaque montée :
+      # - RUSTSEC-2024-0429 (glib 0.18) : imposé par Tauri sous Linux (GTK 3),
+      #   pas de montée possible de notre côté.
+      # - RUSTSEC-2026-0183 et -0184 (git2 0.20) : Remote::list() et le blame,
+      #   que gitsync.rs n'appelle pas. Corrigé en 0.21 (version majeure).
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      - run: >-
+          cargo audit -f src-tauri/Cargo.lock
+          --ignore RUSTSEC-2024-0429
+          --ignore RUSTSEC-2026-0183
+          --ignore RUSTSEC-2026-0184
